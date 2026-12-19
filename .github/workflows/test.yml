@@ -1,0 +1,35 @@
+name: Tests
+
+on:
+  push:
+    branches: [feature/middleware-auth-return-loan-limit]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # lower-case-table-names=1 makes MySQL on Linux ignore table-name case, like XAMPP on Windows
+      # (the older migration of this project refers to `book` while Prisma created `Book`)
+      - name: Start MySQL
+        run: |
+          docker run -d --name mysql -p 3306:3306 -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
+            mysql:8.0 --lower-case-table-names=1
+          for i in $(seq 1 40); do
+            docker exec mysql mysqladmin ping --silent && break
+            sleep 3
+          done
+          docker exec mysql mysql -e "CREATE DATABASE nusaperpus_test"
+
+      - run: npm ci
+      - name: Create .env.test
+        run: |
+          printf 'DATABASE_URL="mysql://root@127.0.0.1:3306/nusaperpus_test"\nJWT_SECRET="test-secret"\n' > .env.test
+      - run: npm run test:setup
+      - run: npm test
