@@ -1,4 +1,5 @@
 import * as bookService from '../services/book.service.js';
+import * as loanService from '../services/loan.service.js';
 
 export const index = async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -23,7 +24,16 @@ export const destroy = async (req, res) => {
 };
 
 export const borrow = async (req, res) => {
-  res.status(201).json(
-    await bookService.borrowBook(Number(req.params.id), req.body.memberId),
+  const memberId = req.targetMemberId ?? req.user.id; // a librarian without memberId borrows for themselves
+  res.status(201).json(await bookService.borrowBook(Number(req.params.id), memberId));
+};
+
+export const giveBack = async (req, res) => {
+  res.json(
+    await loanService.returnBook({
+      bookId: Number(req.params.id),
+      memberId: req.targetMemberId,
+      actor: req.user,
+    }),
   );
 };

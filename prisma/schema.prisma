@@ -18,11 +18,18 @@ model Book {
   updatedAt DateTime @updatedAt
 }
 
+enum Role {
+  MEMBER
+  LIBRARIAN
+}
+
 model Member {
-  id    Int    @id @default(autoincrement())
-  name  String
-  email String @unique
-  loans Loan[]
+  id           Int     @id @default(autoincrement())
+  name         String
+  email        String  @unique
+  passwordHash String? // null = this member cannot log in
+  role         Role    @default(MEMBER)
+  loans        Loan[]
 }
 
 model Loan {

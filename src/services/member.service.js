@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma.js';
 import { HttpError } from '../utils/HttpError.js';
 
@@ -13,6 +14,9 @@ export const getMember = async (id) => {
   return member;
 };
 
-export const createMember = (data) => prisma.member.create({ data });
+export const createMember = async ({ password, ...data }) =>
+  prisma.member.create({
+    data: { ...data, ...(password && { passwordHash: await bcrypt.hash(password, 10) }) },
+  });
 export const updateMember = (id, data) => prisma.member.update({ where: { id }, data });
 export const deleteMember = (id) => prisma.member.delete({ where: { id } });

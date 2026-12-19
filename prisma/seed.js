@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -21,7 +22,8 @@ const books = [
   { isbn: '9789790000007', title: 'Saman', author: 'Ayu Utami', stock: 1 },
 ];
 
-// 8 أعضاء
+// 8 أعضاء + أمين مكتبة واحد (LIBRARIAN). كلمة المرور التجريبية لجميعهم: Password123!
+const DEMO_PASSWORD = 'Password123!';
 const members = [
   { name: 'Siti Rahma', email: 'siti.rahma@nusaputra.ac.id' },
   { name: 'Budi Santoso', email: 'budi.santoso@nusaputra.ac.id' },
@@ -31,6 +33,7 @@ const members = [
   { name: 'Putri Ayu', email: 'putri.ayu@nusaputra.ac.id' },
   { name: 'Rizky Ramadhan', email: 'rizky.ramadhan@nusaputra.ac.id' },
   { name: 'Nadia Putri', email: 'nadia.putri@nusaputra.ac.id' },
+  { name: 'Dewi Pustakawan', email: 'librarian@nusaputra.ac.id', role: 'LIBRARIAN' },
 ];
 
 // 12 استعارة: returnedAt = null يعني أن الكتاب ما زال عند العضو
@@ -57,7 +60,8 @@ async function main() {
 
   // 2) إضافة الكتب والأعضاء دفعة واحدة
   await prisma.book.createMany({ data: books });
-  await prisma.member.createMany({ data: members });
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  await prisma.member.createMany({ data: members.map((m) => ({ ...m, passwordHash })) });
 
   // 3) معرفة id كل كتاب وكل عضو
   const allBooks = await prisma.book.findMany();
